@@ -4,3 +4,15 @@ __pycache__/
 # Local-only env files
 .env
 .env.local
+
+# Secrets et fichiers serveur : ne jamais publier (repo public)
+app.py
+app.py.*
+purge.py
+serveur-prive/
+.env.*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+cle-api*

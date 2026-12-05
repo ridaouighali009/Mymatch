@@ -1,4 +1,4 @@
-# MyMatch — Fichier de contexte projet (mis à jour 26 novembre 2026)
+# MyMatch — Fichier de contexte projet (mis à jour 5 décembre 2026)
 
 > 🔒 **Le repo GitHub est PUBLIC.** N'y écrire **jamais** aucun secret, même temporairement (un commit supprimé ensuite reste lisible dans l'historique) : mots de passe, clé API (`MYMATCH_API_KEY`), identifiants Twilio, clés SSH, fichiers `.env`, `app.py` du serveur. Les secrets restent uniquement sur le serveur / le RPi ; ce fichier dit seulement *où* ils sont rangés.
 
@@ -89,6 +89,8 @@ Le script `detect_and_record.py` devrait vérifier ce statut toutes les 5 min. N
   - Table `terrains`
   - Table `videos` (club_id, terrain_numero, date_match, heure_debut, heure_fin, fichier, taille_octets, date_upload, date_expiration, statut)
   - 0 vidéo en base au 26/11/2026 (vidéos de test uploadées en août puis supprimées manuellement).
+  - **27/11/2026 : 2 vidéos de test envoyées via `curl.exe` depuis le PC Windows** (fichier `test-match.mp4`, faux match animé de 44 s, 720p, ~1 Mo, incrustation « City Foot 5 · Terrain 3 · 28/11/2026 · 19:00 ») : `city-foot-5 / terrain-3 / 2026-11-26 / 19:00-20:00` (celle qui sert aux tests, visible sur le site) et `city-foot-5 / terrain-3 / 2026-11-28 / 19:00` (invisible tant que la date n'est pas passée). Expiration le 11/12/2026 → bon test de la purge automatique : vérifier ce jour-là qu'elles ont disparu.
+  - Astuce PowerShell pour l'upload manuel (la commande longue se coupe au collage) : `$k = "<clé>"` puis `curl.exe ... -H "X-API-Key: $k" -F "video=@fichier.mp4" -F club=... -F terrain=... -F date=... -F heure_debut=... -F heure_fin=...`. Le champ fichier s'appelle `video`. À lancer depuis le PC (invite `PS C:\...>`), pas depuis le serveur.
 - Backend : Flask + Gunicorn (3 workers) + service systemd `mymatch` (Restart=always). Routes existantes : `/api/nouvelle-video`, `/api/creneaux`, `/api/video`, `/api/statut`, `/api/upload`, `/api/purge`.
 - ✅ **Sécurisation de l'API — résolu, déployé et vérifié le 26/11/2026** :
   - `/api/upload`, `/api/nouvelle-video` et `/api/purge` exigent le header `X-API-Key` (401 sinon ; 503 si la clé n'est pas configurée côté serveur). `/api/video`, `/api/creneaux` restent publiques ; `/api/statut` n'est pas protégée (ne fait rien pour l'instant).
@@ -111,9 +113,13 @@ Check de santé effectué le 26/11/2026 : les 3 services (mymatch, nginx, postgr
 ✅ **Depuis le 27/11/2026, `main` est la branche de production et l'unique source de vérité.** Le serveur (`/var/www/mymatch/static`) suit `main` (bascule faite le 27/11/2026 sur le commit `72febe6`, vérifiée : site OK, « Aucune vidéo disponible » affiché comme attendu).
 
 - **Mise à jour du site** : `cd /var/www/mymatch/static && git pull` (sur `main`). Pas de redémarrage nécessaire : Nginx sert les fichiers directement. Le backend `app.py` n'est pas dans le repo et se met à jour séparément.
-- **Retour arrière** si besoin : `git checkout 43c04ea` dans `/var/www/mymatch/static` (dernière version validée en production, le 27/11/2026 : refonte + logo + animations) ; `git checkout main` pour revenir ensuite à la dernière version. Les anciens points de retour (`4e7df00`, puis `3306a34` / branche `claude/install-ui-ux-skill-yTgfh`) ne sont plus à utiliser.
+- **Version en production : `68779b5`** (déployée et validée le 27/11/2026 : retouches balle de défilement + retrait `lenis.css`).
+- **Retour arrière** si besoin : `git checkout 43c04ea` dans `/var/www/mymatch/static` (version validée juste avant : refonte + logo + animations) ; `git checkout main` pour revenir ensuite à la dernière version. Les anciens points de retour (`4e7df00`, puis `3306a34` / branche `claude/install-ui-ux-skill-yTgfh`) ne sont plus à utiliser.
 - Tout nouveau travail part de `main` et y revient ; ne plus laisser traîner de branches `claude/*` non mergées.
-- ⚠️ **La branche par défaut du dépôt GitHub est encore `claude/install-ui-ux-skill-yTgfh`** : tout fichier envoyé via l'interface web de GitHub y atterrit au lieu de `main` (arrivé le 27/11/2026 avec reference-v5.html). À changer dans GitHub → Settings → General → Default branch → `main`.
+- ⚠️ **La branche par défaut du dépôt GitHub est encore `claude/install-ui-ux-skill-yTgfh`** : tout fichier envoyé via l'interface web de GitHub y atterrit au lieu de `main` (arrivé le 27/11/2026 avec reference-v5.html). Le changement via Settings → General → Default branch a **échoué** le 27/11/2026 (« Could not change default branch »), à retenter.
+  - **Contournement qui marche** : envoyer les fichiers via le lien direct `https://github.com/ridaouighali009/Mymatch/upload/main` et vérifier en bas « Commit directly to the main branch ».
+  - L'envoi web **aplatit les dossiers** glissés (ex. `logo/` arrivé à la racine) : Claude Code doit vérifier l'emplacement et ranger les fichiers.
+  - Un fichier `.html` téléchargé depuis Claude s'ouvre souvent dans le navigateur au lieu d'être enregistré : le livrer zippé au fondateur.
 
 Branches restantes :
 
@@ -123,7 +129,7 @@ Branches restantes :
 
 Ménage fait au 26-27/11/2026 : skill `ui-ux-pro-max` retiré du repo ; nouveau `Player.html` intégré et déployé ; sélection multi-clubs corrigée et déployée (créneaux réels via `/api/creneaux`, terrains « Terrain 1…N » → `terrain-N` sur les 3 clubs).
 
-✅ **Refonte design v3, photo mosquée Hassan II, logo « Y-célébration » et animations — déployés et validés sur le serveur le 27/11/2026 (commit `43c04ea`)**. Source de la refonte : branche `Refonte-v3` / PR #2 (fermée). Voir « Site web » ci-dessous. Sélection limitée à **City Foot 5** (multi-clubs mis de côté, voir « Écarté ou reporté »).
+✅ **Refonte design v3, photo mosquée Hassan II, logo « Y-célébration » et animations — déployés et validés sur le serveur le 27/11/2026 (commit `43c04ea`, puis retouches `68779b5` validées le même jour)**. Source de la refonte : branche `Refonte-v3` / PR #2 (fermée). Voir « Site web » ci-dessous. Sélection limitée à **City Foot 5** (multi-clubs mis de côté, voir « Écarté ou reporté »).
 
 ✅ Exposition de `/.git/` et des fichiers `.md` via Nginx — résolu le 27/11/2026 (voir « Reverse proxy » dans Infrastructure serveur).
 
@@ -185,6 +191,7 @@ Design de référence : `reference-v5.html` (index final validé), sur la branch
 
 - **index.html** — page d'accueil : haut de page « TU VIENS DE MARQUER. / MATENSACH. » avec joueur à droite, stats, aperçu vidéo, sélection du match, « comment ça marche », « Le talent casablancais » (mosquée), fondateurs, section multisport foot / padel / basket, FAQ, footer.
 - **Sélection du match** : **City Foot 5 uniquement** (13 terrains, 1 à 6 filmés). Appelle `/api/creneaux?club=city-foot-5&terrain=terrain-N&date=AAAA-MM-JJ` (date locale) et n'affiche que les créneaux réels ; si aucun : « Aucune vidéo disponible pour ce terrain à cette date. », bouton « Voir mon match » désactivé. Ouvre `Player.html?club=City Foot 5&terrain=Terrain N&date=…&heure=…`.
+- **Lien de test du lecteur avec la vidéo de test** (jusqu'au 11/12/2026) : `https://mymatch.ma/Player.html?club=City%20Foot%205&terrain=Terrain%203&date=2026-11-26&heure=19:00`.
 - **Player.html** — lecteur vidéo : interroge `/api/video` puis `/api/creneaux` (sidebar des autres matchs). Garde les corrections : « Terrain 3 » / « terrain-3 » / « 3 » → `terrain-3` ; taille en Mo / Go ; `expire` avec microsecondes ; heures comparées en HH:MM ; sidebar construite en `textContent`.
 - Le parcours complet a été testé en août 2026 avec de fausses vidéos uploadées via curl, et la refonte le 27/11/2026 avec API simulée + vraie API en lecture seule. Jamais avec une vraie caméra / un vrai enregistrement.
 
@@ -227,10 +234,61 @@ Commandes de déploiement déjà rédigées, jamais exécutées faute de matéri
 
 - Bouton physique de déclenchement : envisagé puis abandonné au profit de la détection de mouvement seule.
 - Pitcher un club avant d'avoir un système validé : explicitement écarté, risque de copie et d'accord non contraignant au Maroc.
-- Tablette de stats sur le terrain (joueurs inscrits, clic sur le buteur, score live) : idée en discussion, jugée secondaire ("séduction, pas solidité") tant que le cœur du système (caméra → vidéo) n'est pas validé. Questions ouvertes non tranchées : qui clique pendant le match, qui saisit les noms des joueurs, interface tactile ou boutons prédéfinis, lien ou non avec la vidéo du match.
+- Tablette de stats sur le terrain : remplacée par la piste « boutons dans les cages + tableau d'affichage », voir « Pistes produit » ci-dessous.
+- QR code « dernier match » par terrain (ouvrir directement la vidéo du match qui vient de finir) : écarté par le fondateur le 29/11/2026. Le QR code du terrain mènera simplement au site.
 - Déclaration CNDP, contrat type avec les clubs, CGU détaillées, consultation d'un avocat marocain : jugé nécessaire mais non bloquant pour un lancement pilote ("lancez-vous, régularisez ensuite" — approche assumée, inspirée de la trajectoire de Spash en France).
 - Cloudflare R2 pour le stockage vidéo : solution identifiée comme la bonne direction long terme, non implémentée.
 - **Sélection multi-clubs (Arena Bouskoura, Green Sports Park) : mise de côté le 27/11/2026**, le site ne propose que City Foot 5 (club pilote). La version 3 clubs existe dans l'historique de `main` (commit `72febe6` : 3 cartes club, terrains « Terrain 1…N » → `terrain-N`, appel `/api/creneaux` avec le slug du club choisi) — à reprendre dans le nouveau design quand un 2e club sera en vue.
+
+## Pistes produit (discussions du 27 au 29/11/2026, rien n'est codé)
+
+### Retenue : un bouton dans chaque cage + un tableau d'affichage
+
+- **Principe** : un bouton sur chaque cage. L'équipe qui marque appuie sur le bouton de la cage où elle vient de marquer, donc pas besoin de choisir son équipe. Le score s'affiche sur un tableau visible de tout le terrain, et chaque but devient un petit clip rangé dans une section « Les buts » de la page du match.
+- **Différent du « bouton de déclenchement » abandonné** : l'enregistrement reste déclenché par la détection de mouvement ; ces boutons servent seulement à marquer les buts.
+- **Fonctionnement prévu** :
+  - le bouton signale le but au RPi qui filme : l'heure est notée dans sa propre vidéo, donc pas de problème de synchronisation ;
+  - le RPi coupe un clip de 20 s avant l'appui à 5 s après (ffmpeg) et l'envoie au serveur avec la vidéo complète et le score ;
+  - un second appui sur le même bouton dans les 15 s est ignoré ; un appui long de 3 s annule le dernier but ; le score repart à 0-0 au début du créneau ; il faudra une règle pour le changement de côté à la mi-temps (ex. les deux boutons ensemble).
+- **Matériel envisagé (prix estimés, à vérifier au Maroc)** :
+  - boutons Zigbee à pile (Sonoff SNZB-01 / Aqara, ~10-15 € pièce) derrière un gros bouton anti-vandale dans un boîtier étanche, plus une clé USB Zigbee sur le RPi (~15-30 €) ; le filaire reste possible pour une installation définitive ;
+  - tableau : panneau LED extérieur P10 (~150-400 €) ou écran/TV branché au RPi (~100-150 €, moins lisible au soleil, à protéger) ;
+  - total estimé ~2 000 à 5 000 MAD par terrain.
+- **Logiciel à prévoir** :
+  - RPi : écoute des boutons, score, pilotage du tableau, découpe et envoi des clips avec la clé API ;
+  - serveur : table `buts`, route de réception des clips et du score final, purge à 14 jours ;
+  - site : section « Les buts », score final, partage de chaque clip.
+  - Développable sans matériel en simulant les boutons avec deux touches de clavier sur le RPi.
+- **Variante étudiée** : tablette Android 10-11" au bord du terrain (ex. Galaxy Tab A9+, ~150-250 €) en kiosque (Fully Kiosk Browser), avec deux gros boutons « + BUT » et un QR code de fin de match, ~3 500 à 6 500 MAD par terrain avec support antivol, protection anti-ballon et électricien. Plus chère et plus fragile que les boutons.
+
+### Détection automatique des buts par IA (recherche du 28/11/2026)
+
+- **Le marché** : Veo (foot, futsal), Pixellot, et pour le padel PlaySight, Clutch, Rackety, SportAI. Ce sont des systèmes fermés, avec leur propre appli, donc incompatibles avec la marque MyMatch.
+- **La Chine** : Hikvision, Uniview, XbotGo et Alibaba vendent du matériel avec suivi automatique, mais pas de détection fiable des buts. Recommandation : y acheter le matériel et garder notre propre logiciel.
+- **Principe technique** : détection du ballon, des joueurs et des cages (YOLO ou équivalent), suivi de la trajectoire, règle « ballon dans la zone de la cage », puis découpe du clip.
+  - Licence Ultralytics AGPL : prévoir une licence commerciale ou une alternative libre.
+  - Calcul sur un serveur GPU loué d'abord, puis sur le RPi avec un accélérateur Hailo.
+- **Prérequis** : des dizaines de matchs annotés ; viser au moins 90 % des buts trouvés avant de le montrer aux joueurs. Les appuis sur les boutons serviront d'annotations gratuites pour entraîner le modèle.
+- **Autres idées notées** : clips verticaux 9:16 avec logo pour Instagram/TikTok (moteur de croissance), résumé de 3 min, score incrusté, ralentis, but de la semaine, démarrage et arrêt automatiques, stats d'équipe par couleur de chasuble, tableau d'occupation des terrains pour les clubs.
+- **À éviter** : la reconnaissance faciale (loi 09-08, CNDP).
+
+### Priorités produit proposées (29/11/2026)
+
+1. Boutons dans les cages + tableau + section « Les buts » (logiciel d'abord, avec des touches simulées).
+2. Partage de clips (idéalement au format vertical avec logo).
+3. Surveillance de la chaîne caméra → site : alerte si un terrain n'envoie rien, page admin de l'état des caméras.
+4. Statistiques d'usage respectueuses de la vie privée (vidéos vues et partagées), pour convaincre les clubs suivants.
+- **Pas maintenant** : comptes joueurs, paiement, appli mobile, IA de détection.
+
+## Tâches techniques en suspens (mises de côté le 29/11/2026, à reprendre)
+
+- **Révoquer la clé 21st.dev** visible dans l'historique public du repo (commit `e550ce1`).
+- **Scripts RPi** : ajouter le header `X-API-Key` et ne pas réessayer à l'infini les refus 400/401 (voir plus haut).
+- **`og:image`** (image de partage WhatsApp/Instagram) : encore une ancienne photo Unsplash, à remplacer par un visuel avec le nouveau logo.
+- **Service `mymatch`** : il tourne en `root`, à passer sous un utilisateur dédié.
+- **Nginx** : il renvoie la page d'accueil en 200 pour un fichier inexistant (ex. `/images/casa-bg.webp`) au lieu d'un 404, à corriger pour `/images/` et `/logo/`.
+- **Branche par défaut GitHub** à repasser sur `main`, et suppression des branches `Refonte-v3` et `claude/install-ui-ux-skill-yTgfh` (Claude Code n'a pas les droits : à faire par le fondateur dans l'onglet Branches).
+- **Multi-clubs** à remettre (commit `72febe6`).
 
 ## Priorités à la reprise (dans l'ordre recommandé)
 
@@ -241,4 +299,4 @@ Commandes de déploiement déjà rédigées, jamais exécutées faute de matéri
 5. Avant mai 2027 : si le temps le permet, tableau de bord admin, route de désactivation à distance d'un terrain, configuration Twilio pour les alertes SMS réelles, message d'attente sur le site si un joueur scanne juste après son match et que l'upload n'est pas encore terminé.
 6. Mai 2027 : installation terrain pilote chez City Foot 5, uniquement une fois le système validé plusieurs jours d'affilée.
 
-*Fichier remis à jour le 26 novembre 2026 après ~2 mois de pause du projet.*
+*Fichier remis à jour le 26 novembre 2026 après ~2 mois de pause du projet, puis le 5 décembre 2026 (déploiement validé `68779b5`, vidéos de test, pistes produit, tâches en suspens).*
